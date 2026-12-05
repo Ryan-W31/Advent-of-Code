@@ -10,20 +10,62 @@ pub fn main() !void {
     std.debug.print("Part 2: {d}\n", .{try part2(input2)});
 }
 
+fn getCost(input: []const u8) !i64 {
+    var cost: usize = 1;
+
+    const allocator = std.heap.page_allocator;
+    const slots = try allocator.alloc(?u8, input.len);
+    defer allocator.free(slots);
+
+    while (true) {
+        var hasConflict: bool = false;
+        @memset(slots[0..cost], null);
+
+        for (input, 0..) |color, idx| {
+            if (color == '?') continue;
+
+            const slotIdx = idx % cost;
+
+            if (slots[slotIdx] != null and slots[slotIdx].? != color) {
+                cost += 1;
+                hasConflict = true;
+                break;
+            }
+
+            slots[slotIdx] = color;
+        }
+
+        if (!hasConflict) break;
+    }
+    return @intCast(cost);
+}
+
 fn part1(input: []const u8) !i64 {
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
+
+    var result: i64 = 0;
     while (lines.next()) |line| {
-        // TODO: Parse each non-empty line and solve part 1.
-        _ = line;
+        result += try getCost(line);
     }
-    return 0;
+
+    return result;
 }
 
 fn part2(input: []const u8) !i64 {
     var lines = std.mem.tokenizeAny(u8, input, "\r\n");
+
+    var largeInputIdx: usize = 0;
+
+    const allocator = std.heap.page_allocator;
+    const largeInput = try allocator.alloc(u8, input.len);
+    defer allocator.free(largeInput);
+
     while (lines.next()) |line| {
-        // TODO: Parse each non-empty line and solve part 2.
-        _ = line;
+        for (line) |char| {
+            largeInput[largeInputIdx] = char;
+            largeInputIdx += 1;
+        }
     }
-    return 0;
+
+    return getCost(largeInput[0..largeInputIdx]);
 }
