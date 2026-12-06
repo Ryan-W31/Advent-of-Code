@@ -31,8 +31,8 @@ fn parseButton(button: []const u8, display: i64, isPart2: bool) !i64 {
     const op = button[1 .. button.len - 1];
 
     const next = switch (op[0]) {
-        '*' => std.math.mul(i64, display, try std.fmt.parseInt(i64, op[1..], 10)),
-        '/' => std.math.divFloor(i64, display, try std.fmt.parseInt(i64, op[1..], 10)),
+        '*' => display * try std.fmt.parseInt(i64, op[1..], 10),
+        '/' => @divFloor(display, try std.fmt.parseInt(i64, op[1..], 10)),
         'b' => if (std.mem.eql(u8, op, "bksp")) @divTrunc(display, 10) else return error.InvalidButton,
         'o' => oct: {
             if (!std.mem.eql(u8, op, "oct")) return error.InvalidButton;
@@ -61,7 +61,7 @@ fn appendDigits(start: i64, digits: []const u8) !i64 {
     var value = start;
     for (digits) |byte| {
         const digit = try std.fmt.charToDigit(byte, 10);
-        value = try std.math.add(i64, try std.math.mul(i64, value, 10), digit);
+        value = value * 10 + digit;
     }
     return value;
 }
@@ -102,7 +102,7 @@ fn bfs(allocator: std.mem.Allocator, buttons: []const []const u8, isPart2: bool)
             const entry = try seen.getOrPut(next);
             if (entry.found_existing) continue;
 
-            sum = try std.math.add(i64, sum, next);
+            sum += next;
             try queue.append(allocator, .{ .display = next, .presses = state.presses + 1 });
         }
     }
